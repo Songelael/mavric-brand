@@ -37,13 +37,13 @@ function catalogue(){
 const simple=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'')
 function results(){
  const key=mode(),g=location.hash.split('/')[1],qs=simple(query).trim().split(/\s+/)
- let count=0
+ let count=0,phrase=simple(query).trim(),exact=phrase&&items.some(it=>it.n.some(label=>simple(label).includes(phrase)))
  $('#results').innerHTML=groups.map(group=>{
  const {img,start,len,title,id}=group
  if(!query.trim()&&(g?id!==Number(g):key==='services'?sets.products.includes(id):sets[key]&&!sets[key].includes(id)))return ''
  const rows=items.slice(start,start+len).map(({n,p},j)=>{
  let text=simple([...n,...words[title],...words[id<18?24+3*Math.floor(id/2):title-1]].join(' '))
- if(!qs.every(s=>text.includes(s)))return ''
+ if(exact?!n.some(label=>simple(label).includes(phrase)):!qs.every(s=>text.includes(s)))return ''
  count++
  return '<button class="price" data-pick="'+(start+j)+'"><span>'+n[lang]+'</span><b>'+money(p)+'</b></button>'
  }).join('')
@@ -53,6 +53,7 @@ function results(){
 }
 function tray(){
  $('.tray')?.remove()
+ document.querySelectorAll('nav a[href="#estimate"]').forEach(el=>el.innerHTML=(el.closest('.dock')?icon(4):'')+labels().estimate+(ids().length?' ('+ids().length+')':''))
  if(ids().length&&mode()!=='estimate')$('main').insertAdjacentHTML('beforeend','<a href="#estimate" class="tray pill">'+icon(4)+money(total())+' →</a>')
 }
 function pick(i){
