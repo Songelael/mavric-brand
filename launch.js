@@ -11,7 +11,7 @@ const pic=k=>'<span class="gridPic" style="--x:'+[1.1,33.7,66.3,98.9][k%4]+'%;--
 const art=[3,0,2,4,1,5,0,11,4,2,5,15,6,7,8,15,9,10,2,3,12,13,13,14,14,7]
 const groups=art.map((img,i)=>({img,id:i,start:i<18?i*9:162+(i-18)*8,len:i<18?9:8,title:i<18?25+3*Math.floor(i/2)+i%2:52+(i-18)*4}))
 const sets={products:[6,7,8,9,10,11,12,13,14,15,16,17],design:[0,1,2,3,4,5,18,19],courses:[20,21],digital:[22,23,24],special:[25]}
-const labels=()=>({home:w(17),products:w(2),services:w(3),design:t('Ubunifu','Design','Graphisme'),courses:t('Mafunzo','Training','Formations'),digital:t('Tovuti na app','Web & apps','Web et applis'),special:w(79),all:t('Zote','All','Tout'),studio:'Studio',estimate:t('Makadirio','Estimate','Estimation')})
+const labels=()=>({home:w(17),products:w(2),services:w(3),design:t('Ubunifu','Design','Graphisme'),courses:t('Mafunzo','Training','Formations'),digital:t('Tovuti na app','Web & apps','Web et applis'),special:w(79),all:t('Zote','All','Tout'),studio:'AI Studio',estimate:t('Makadirio','Estimate','Estimation')})
 const ids=()=>Object.keys(basket).map(Number),total=()=>ids().reduce((sum,i)=>sum+items[i].p*basket[i],0)
 const mode=()=>location.hash.slice(1).split('/')[0]||'home'
 const nav=(ks,icons=false)=>ks.map(k=>'<a href="#'+k+'" '+(mode()===k?'aria-current="page"':'')+'>'+(icons?icon(['home','products','services','studio','estimate'].indexOf(k)):'')+labels()[k]+(k==='estimate'&&ids().length?' ('+ids().length+')':'')+'</a>').join('')
@@ -115,31 +115,139 @@ function pick(i,state={}){
 function estimate(){
  return '<section class="wrap block"><div class="basket"><h1>'+labels().estimate+'</h1><p class="sub">'+note()+'</p>'+ids().map(i=>'<div class="line"><div><b>'+items[i].n[lang]+'</b><p>'+basket[i]+' × '+money(items[i].p)+' · '+eta(i)+'</p></div><b>'+money(items[i].p*basket[i])+'</b><button class="chip" data-pick="'+i+'">'+t('Badili','Edit','Modifier')+'</button><button data-remove="'+i+'" aria-label="'+t('Ondoa','Remove','Retirer')+'">×</button></div>').join('')+'<div class="sum"><b>'+t('Jumla','Total','Total')+'</b><b>'+money(total())+'</b></div><div class="actions"><a class="light" href="#all">+ '+w(2)+'</a>'+(ids().length?'<textarea id="details" maxlength="600" placeholder="'+t('Maelezo ya ombi','Request details','Votre demande')+'"></textarea><button id="print"  class="pill">'+t('Chapisha / PDF','Print / PDF','Imprimer / PDF')+'</button>':'')+'</div><p class="sub">'+t('Huhifadhiwa kwenye kifaa hiki pekee.','Saved only on this device.','Enregistré uniquement sur cet appareil.')+'</p></div></section>'
 }
+const examples=()=>[
+ t('Bango la mgahawa "PILAU HOUSE", rangi ya machungwa na nyeusi, punguzo 20%, Morogoro','Orange and black restaurant poster "PILAU HOUSE", 20% off, Morogoro','Affiche orange et noire pour le restaurant "PILAU HOUSE", remise 20%, Morogoro'),
+ t('Logo ya kilimo "Kijani Fresh" yenye jani la kijani','Green leaf farming logo "Kijani Fresh"','Logo agricole "Kijani Fresh" avec feuille verte'),
+ t('Kadi ya biashara "NOVA TECH" bluu, 0712 345 678','Blue business card "NOVA TECH", 0712 345 678','Carte de visite bleue "NOVA TECH", 0712 345 678')]
+let description='',variation=0,design=null
 function studio(){
- let lab=(k,label,max)=>'<label for="'+k+'">'+label+'</label><input id="'+k+'" maxlength="'+max+'" type="text" value="'+esc(draft[k])+'">'
- return '<div class="wrap block editor"><div><h1>Studio<em>.</em></h1><p class="sub">'+t('Tengeneza bango lako kwa kiolezo. Picha yako inabaki kwenye kifaa hiki.','Create a poster from a template. Your photo stays on this device.','Créez une affiche à partir d’un modèle. Votre photo reste sur cet appareil.')+'</p>'+lab('title',t('Jina','Name','Nom'),38)+lab('offer',t('Kichwa cha tangazo','Headline','Titre'),48)+lab('note',t('Maelezo','Details','Détails'),65)+'<label for="image">'+t('Weka picha','Add a photo','Ajouter une image')+'</label><input id="image" type="file" accept="image/png,image/jpeg,image/webp"><div class="row"><label for="color">'+t('Rangi','Colour','Couleur')+'</label><input id="color" type="color" value="'+draft.color+'"><button class="chip" id="swap">'+t('Badili mtindo','Switch layout','Autre modèle')+'</button></div><div class="actions"><button class="pill" id="export">'+t('Pakua PNG','Save PNG','Télécharger PNG')+'</button><button class="plain" id="reset">'+t('Futa','Reset','Effacer')+'</button></div></div><canvas width="1080" height="1080"></canvas></div>'
+return '<section class="wrap block"><style>.create{display:grid;grid-template-columns:1fr 1fr;gap:32px;align-items:start}.create>*{min-width:0}.create textarea{margin:14px 0;background:#faf9f9;font-size:18px}.create canvas{width:100%;max-height:65vh;object-fit:contain;display:block;margin-bottom:14px}.create .chip{text-align:left}.create label{font-weight:bold;display:block}.create input{margin:4px 0 12px}.create details,.create .actions{margin:16px 0}.create summary{cursor:pointer;font-weight:bold}.create .pill{padding:15px 22px}.create .empty{padding:12%;border-radius:24px;min-height:260px;display:grid;align-content:center;background:radial-gradient(ellipse at top right,#ff8b50,transparent 58%),linear-gradient(140deg,#a10029,#fa1a24);color:white;font-size:clamp(28px,4vw,54px);font-weight:bold;letter-spacing:-.04em;line-height:1.1}.app .create{grid-template-columns:1fr}@media(max-width:820px){.create{grid-template-columns:1fr;gap:18px}}</style><div class="create"><div><h1>AI Studio<em>.</em></h1><p class="sub">'+t('Eleza unachotaka. Weka maneno ya kuchapisha ndani ya alama “ ”.','Describe your design. Put the exact text in “ ”.','Décrivez votre création. Placez le texte exact entre “ ”.')+'</p><form id="generate"><label for="idea">'+t('Unataka kubuni nini?','What would you like to create?','Que voulez-vous créer ?')+'</label><textarea required maxlength="900" rows="4" id="idea" placeholder="'+esc(examples()[0])+'">'+esc(description)+'</textarea><button class="pill" id="make">'+t('Tengeneza design','Generate design','Créer le visuel')+' ✦</button></form><div class="actions">'+[t('Bango','Poster','Affiche'),t('Logo','Logo','Logo'),t('Kadi','Card','Carte')].map((a,i)=>'<button class="chip" data-example="'+i+'">'+a+'</button>').join('')+'</div><p class="sub">'+t('AI ndogo kwenye kifaa huchagua mtindo wa mchoro. Inafaa kwa mabango, logo rahisi, kadi na matangazo ya mitandaoni. Haitengenezi picha halisi za watu.','On-device AI selects an illustration style for posters, simple logos, cards and social posts. No photorealistic portraits.','L’IA locale choisit un style pour affiches, logos simples, cartes et publications. Pas de portraits réalistes.')+'</p></div><div id="output" aria-live="polite"></div></div></section>'
+}
+// Character n-gram nearest-neighbour classifier. Each labelled sample is a short descriptive phrase.
+const samples=[
+'kilimo mimea jani|majani mti miti|shamba mazao mboga|mazingira kijani asili|organic agriculture farm|leaf leaves forest|nature plante arbre|agricole feuille jardin',
+'chakula pilau biryani|mgahawa mpishi|wali nyama jikoni|restaurant food kitchen|catering chef dinner|repas cuisine plat',
+'kanisa ibada maombi|injili yesu kristo|mkutano wa injili|church gospel prayer|jesus christ cross|église prière culte',
+'kompyuta teknolojia|programu simu|tech|digital tech software|web app computer|informatique technologie',
+'harusi ndoa upendo|mwaliko sendoff|wedding love bride|mariage amour invitation',
+'mafunzo elimu shule|kitabu chuo semina|training education school|book course academy|formation école livre',
+'kahawa chai kikombe|coffee tea cafe|café thé tasse',
+'nyumba ujenzi majengo|real estate house|construction architecture|maison immobilier',
+'siku ya kuzaliwa sherehe|birthday cake party|anniversaire fête gâteau',
+'michezo mpira soka|football sports soccer|ballon foot sport',
+'mavazi fulana tishe|t-shirt fashion clothing|mode vêtement textile',
+'muziki tamasha wimbo|music concert festival|musique chanson spectacle']
+const grams=s=>new Set((' '+s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase()+' ').match(/(?=(.{3}))/g)?.length?Array.from((' '+s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase()+' ').matchAll(/(?=(.{3}))/g),m=>m[1]):[])
+const train=samples.flatMap((s,i)=>s.split('|').map(x=>[grams(x),i]))
+function predict(s){
+ const q=grams(s),scores=samples.map(()=>0)
+ for(const [v,i] of train){let n=0;for(const key of v)if(q.has(key))n++
+ scores[i]=Math.max(scores[i],n/Math.sqrt(v.size))}
+ return Math.max(...scores)>=1.43?scores.indexOf(Math.max(...scores)):-1
+}
+const inks={'red|nyekundu|rouge':'#ce1432','green|kijani|vert':'#087149','blue|bluu|buluu|bleu':'#114ddb','pink|pinki|rose':'#dc2573','purple|zambarau|violet':'#7034bf','gold|dhahabu|doré':'#e7ad45','yellow|njano|jaune':'#ffda34','orange|machungwa|chungwa':'#ff6824','black|nyeusi|weusi|noir':'#15151c','white|nyeupe|blanc':'#ffffff'}
+function plan(s){
+ const quotes=Array.from(s.matchAll(/["“«]([^"”»]+)["”»]/g),m=>m[1]),kind=/\blogo|nembo/i.test(s)?1:/kadi|business card|carte de visite/i.test(s)?2:/bango|poster|affiche|flyer|wima|portrait/i.test(s)?3:0
+ const matches=Object.entries(inks).map(([words,c])=>[s.search(new RegExp('\\b('+words+')','i')),c]).filter(a=>a[0]>=0).sort((a,b)=>a[0]-b[0])
+ let topic=predict(s),colors=matches.map(m=>m[1]),phone=s.match(/(?:\+?255|0)[67](?:[ -]?\d){8}/)?.[0],deal=s.match(/\d+\s*%/)?.[0]
+ let title=quotes[0]||s.match(/(?:inayoitwa|inaitwa|jina la|jina|called|named|nommé|intitulé)\s+([^,.;\n]+)/i)?.[1]||s.split(/[,;\n]/)[0].replace(/^.*?\b(?:logo|nembo|poster|bango|flyer|affiche|kadi ya biashara|business card|carte de visite)\s+(?:(?:ya|la|for|de|pour|wa)\s+)?/i,'').split(/\s+(?:yenye|lenye|rangi|with|avec|kwa rangi)\s+/i)[0]
+ let loc=s.match(/\b(?:Morogoro|Dar es Salaam|Arusha|Dodoma|Mwanza|Zanzibar|Mbeya|Tanga|Iringa)\b/i)?.[0]
+ return {kind,topic,colors,title:title.slice(0,100),line:quotes[1]||deal||'',detail:quotes.slice(2).join(' • ')||[loc,phone].filter(Boolean).join(' • ')}
+}
+// Optional browser language model produces new vector paths. Never execute returned markup.
+async function vector(prompt){
+ if(!globalThis.LanguageModel||await LanguageModel.availability()!=='available')return
+ const signal=AbortSignal.timeout(14000),session=await LanguageModel.create({signal})
+ try{
+ const response=await session.prompt('Create one original minimalist line icon for the subject of the following design brief. Output only SVG path data (M L Q C Z, no tags, no text) in a square from 5 to 95 on both axes, stroke only. Brief: '+prompt,{signal})
+ const path=response.trim().replace(/^\x60\x60\x60\w*|\x60\x60\x60$/g,'').trim()
+ if(/^M[MLQCZ0-9 .,\n-]{12,2000}$/i.test(path)&&!path.match(/\d{4}/)&&/[LQC]/i.test(path))return path
+ }finally{session.destroy()}
+}
+const glyphs=[
+'M16 84 Q30 56 67 34 M26 68 Q4 25 87 13 Q85 94 26 68 M43 53 L42 35 M53 45 L67 49',
+'M10 75 H90 M17 68 A33 33 0 0 1 83 68 Z M50 35 V25 M44 25 H56 M25 82 H75',
+'M41 12 H59 V37 H83 V54 H59 V89 H41 V54 H17 V37 H41 Z',
+'M32 30 L10 50 L32 70 M68 30 L90 50 L68 70 M60 15 L40 85',
+'M50 83 C-25 29 29 0 50 32 C71 0 125 29 50 83 Z',
+'M50 29 Q31 15 10 22 V75 Q33 68 50 82 Q67 68 90 75 V22 Q69 15 50 29 V82',
+'M15 40 H72 V57 Q72 79 44 79 Q15 79 15 57 Z M72 43 Q100 43 80 62 L72 63 M31 30 Q24 23 31 14 M48 30 Q41 23 48 14 M13 86 H82',
+'M8 47 L50 12 L92 47 M20 39 V85 H80 V39 M40 85 V57 H60 V85',
+'M15 84 V45 H85 V84 Z M15 57 Q25 72 38 57 Q50 72 62 57 Q75 72 85 57 M50 45 V28 M50 20 V14 M32 45 V32 M68 45 V32',
+'M50 10 A40 40 0 1 1 49.9 10 M50 32 L68 46 L61 66 H39 L32 46 Z M50 32 V10 M68 46 L88 38 M61 66 L75 81 M39 66 L25 81 M32 46 L12 38',
+'M34 14 Q50 37 66 14 L92 29 L79 48 L69 42 V86 H31 V42 L21 48 L8 29 Z',
+'M36 72 V27 L80 15 V62 M36 72 A11 9 0 1 1 35.9 71 M80 62 A11 9 0 1 1 79.9 61 M36 40 L80 28']
+function ink(c){let [r,g,b]=c.slice(1).match(/../g).map(n=>parseInt(n,16));return .299*r+.587*g+.114*b>154?'#101018':'#ffffff'}
+function paint(cv,d){
+ let {kind,topic,title,line,detail,colors}=d
+ let [W,H]=[[1800,1800],[1800,1800],[2100,1200],[1800,2250]][kind];cv.width=W;cv.height=H
+ let c=cv.getContext('2d'),base=colors[0]||['#056044','#cb3a16','#29175d','#1342ce','#9f2750','#184578','#592f24','#183542','#c71e69','#006653','#191826','#5d20ba'][topic]||'#3026b3',accent=colors[1]||['#fce479','#ffdf96','#ff94bb','#baff85'][variation%4]
+ if(accent===base)accent=ink(base)
+ const fg=ink(base),right=kind===2||kind!==1&&variation%3===1
+ const circle=(x,y,r,color)=>{c.fillStyle=color;c.beginPath();c.arc(x,y,r,0,7);c.fill()}
+ let seed=Array.from(description).reduce((a,b)=>(a*31+b.charCodeAt(0))>>>0,variation+3)
+ const random=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296)
+ if(kind!==1){
+ c.fillStyle=base;c.fillRect(0,0,W,H)
+ const g=c.createLinearGradient(0,0,W,H);g.addColorStop(0,accent+'35');g.addColorStop(.52,base+'00');g.addColorStop(1,'#00000025');c.fillStyle=g;c.fillRect(0,0,W,H)
+ c.save();c.translate(right?W*.82:W*.5,H*.22);c.rotate(random()*3)
+ c.lineWidth=8;c.strokeStyle=fg+'22'
+ for(let j=0;j<19;j++){c.beginPath();c.ellipse(0,0,W*(.29+j*.023),H*.22,j*.046,0,Math.PI*2);c.stroke()}
+ c.restore()
+ for(let j=0;j<15;j++)circle(random()*W,random()*H*.46,3+random()*8,accent)
+ }
+ let x=right?W*.78:W*.5,y=right?H*.48:H*.28,r=right?W*.16:H*.187
+ let badge=kind===1?base:accent
+ if(kind===1&&base==='#ffffff')badge='#191921'
+ circle(x,y,r,badge)
+ c.save();c.translate(x-r*.79,y-r*.79);c.scale(r*.0158,r*.0158);c.strokeStyle=ink(badge);c.lineWidth=5;c.lineJoin=c.lineCap='round'
+ let shape=d.path||glyphs[topic]
+ if(shape)c.stroke(new Path2D(shape))
+ else{c.translate(50,50);let n=5+seed%6;for(let j=0;j<n;j++){c.rotate(Math.PI*2/n);c.beginPath();c.ellipse(0,20,8,21,0,0,7);c.stroke()}}
+ c.restore()
+ let left=right?W*.066:W*.5,limit=right?W*.52:W*.88,top=right?H*.19:H*.52
+ c.textAlign=right?'left':'center';c.textBaseline='middle'
+ const main=kind===1?badge:fg
+ function block(text,start,height,max,weight=700){
+ if(!text)return
+ let size=max,lines
+ do{
+ c.font=weight+' '+size+'px Inter, Arial';lines=['']
+ for(let word of text.trim().split(/\s+/)){
+ let j=lines.length-1,a=(lines[j]+' '+word).trim()
+ if(lines[j]&&c.measureText(a).width>limit)lines.push(word);else lines[j]=a
+ }
+ if(lines.length*size*1.09<=height)break
+ size*=.9
+ }while(size>20)
+ c.fillStyle=main;lines.forEach((a,j)=>c.fillText(a,left,start+height/2+(j-(lines.length-1)/2)*size*1.09,limit))
+ }
+ block(title,top,right?H*.31:H*.2,W*.12)
+ block(line,right?H*.53:H*.74,H*.095,W*.07)
+ block(detail,right?H*.72:H*.865,H*.095,W*.037,400)
 }
 function setupStudio(){
- const cv=$('canvas'),ctx=cv.getContext('2d')
- function draw(){
- const {color,title,offer,note,layout}=draft
- ctx.fillStyle=color;ctx.fillRect(0,0,1080,1080)
- let yy=layout?540:0
- if(photo){let s=Math.max(1080/photo.width,540/photo.height)
- ctx.save();ctx.beginPath();ctx.rect(0,yy,1080,540);ctx.clip();ctx.drawImage(photo,(1080-photo.width*s)/2,yy+(540-photo.height*s)/2,photo.width*s,photo.height*s);ctx.restore()}
- else{ctx.fillStyle='#171616';ctx.fillRect(0,yy,1080,540);for(let j=0;j<12;j++){ctx.fillStyle=j%2?color:'#fff';ctx.beginPath();ctx.arc(93+j*84,yy+264+Math.sin(j*.65)*94,82,0,7);ctx.fill()}}
- const top=layout?0:540;ctx.fillStyle=parseInt(color.slice(1,3),16)*.299+parseInt(color.slice(3,5),16)*.587+parseInt(color.slice(5),16)*.114>145?'#111':'#fff'
- function line(text,y,size){ctx.font='700 '+size+'px Inter,Arial';ctx.fillText(text,54,top+y,970)}
- line(title,118,67);line(offer,326,176);line(note,471,44)
+ let out=$('#output'),idea=$('#idea'),make=$('#make')
+ function show(){
+ if(!design){out.innerHTML='<div class="empty">'+t('Wazo lako.<br>Design yako.','Your idea.<br>Your design.','Votre idée.<br>Votre création.')+'</div>';return}
+ out.innerHTML='<canvas id="art"></canvas><div class="actions"><button id="download" class="pill">'+t('Pakua PNG','Download PNG','Télécharger PNG')+' ↓</button><button id="again" class="chip">'+t('Mtindo mwingine','Another style','Autre style')+'</button></div><details><summary>'+t('Hariri maandishi na rangi','Edit text and colours','Modifier texte et couleurs')+'</summary>'+['title','line','detail'].map((k,i)=>'<label>'+[t('Kichwa','Title','Titre'),t('Ujumbe','Message','Message'),t('Mawasiliano','Contact','Contact')][i]+'<input type="text" id="'+k+'" maxlength="140" value="'+esc(design[k])+'"></label>').join('')+'<input type="color" aria-label="Colour 1" id="tone" value="'+(design.colors[0]||'#3026b3')+'"> <input type="color" aria-label="Colour 2" id="accent" value="'+(design.colors[1]||'#fce479')+'"></details><p class="sub">'+(design.path?t('Mchoro wa AI ya kivinjari','Browser AI illustration','Illustration IA du navigateur'):t('Mfano wa mchoro wa ndani. Hakiki maandishi kabla ya kupakua.','Local graphic preview. Check the text before downloading.','Aperçu local. Vérifiez le texte avant le téléchargement.'))+'</p>'
+ let cv=$('#art'),draw=()=>paint(cv,design)
+ draw()
+ for(let k of ['title','line','detail'])$('#'+k).oninput=e=>{design[k]=e.target.value;draw()}
+ for(let [i,k] of ['tone','accent'].entries())$('#'+k).oninput=e=>{design.colors[i]=e.target.value;draw()}
+ $('#again').onclick=()=>{variation++;draw()}
+ $('#download').onclick=()=>cv.toBlob(blob=>{if(!blob)return;const a=document.createElement('a');a.download='MAVRIC-'+cv.width+'x'+cv.height+'.png';a.href=URL.createObjectURL(blob);a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000)},'image/png')
  }
- for(let k of ['title','offer','note','color'])$('#'+k).oninput=e=>{draft[k]=e.target.value;draw()}
- $('#image').onchange=e=>{let file=e.target.files[0];if(!file)return;let img=new Image(),url=URL.createObjectURL(file)
- img.onload=()=>{URL.revokeObjectURL(url);photo=img;draw()}
- img.onerror=()=>{URL.revokeObjectURL(url);alert(t('Jaribu picha nyingine','Try another image','Essayez une autre image'))};img.src=url}
- $('#swap').onclick=()=>{draft.layout=1-draft.layout;draw()}
- $('#reset').onclick=()=>{photo=null;draft={title:'',offer:'',note:'',color:'#D70B19',layout:0};render()}
- $('#export').onclick=()=>{let a=document.createElement('a');a.href=cv.toDataURL('image/png');a.download='MAVRIC.png';a.click()}
- draw();document.fonts.ready.then(draw)
+ document.querySelectorAll('[data-example]').forEach(b=>b.onclick=()=>{idea.value=examples()[b.dataset.example];idea.focus()})
+ $('#generate').onsubmit=async e=>{
+ e.preventDefault();if(!idea.value.trim()){idea.focus();return}
+ description=idea.value.trim();variation=0;design=plan(description)
+ make.disabled=true;make.textContent=t('Inatengeneza…','Creating…','Création…')
+ try{await document.fonts.ready;let current=design;if(current.topic<0){let path=await vector(description).catch(()=>null);if(path)current.path=path}
+ if(out.isConnected){show();out.scrollIntoView({block:'nearest'})}}
+ finally{make.disabled=false;make.textContent=t('Tengeneza tena','Generate again','Recréer')}
+ }
+ show()
 }
 function render(){
  document.documentElement.lang=['sw','en','fr'][lang]
@@ -152,6 +260,7 @@ function render(){
  if(app&&view==='home')$('main').insertAdjacentHTML('beforeend','<div class="wrap"><details><summary>'+t('Weka app kwenye simu','Install the app','Installer l’application')+'</summary><p class="sub">'+t('Chagua Add to Home Screen kwenye menyu ya browser au kwenye Share ya Safari.','Choose Add to Home Screen in your browser menu or Safari Share.','Choisissez Sur l’écran d’accueil dans le menu du navigateur ou Partager dans Safari.')+'</p></details><p class="sub">'+note()+'</p></div>')
  if($('#search')){results();$('#search').oninput=e=>{query=e.target.value;results()}}
  if(view==='studio')setupStudio()
+ if(view==='home')$('#picks').insertAdjacentHTML('afterend','<a class="dark" href="#studio">✦ AI Studio · '+t('Andika na upakue','Describe and download','Décrire et télécharger')+' →</a>')
  if(view==='home'||cat)$('main').insertAdjacentHTML('beforeend','<div class="wrap other"><button class="chip" data-pick="-1">'+t('Eleza hitaji lingine','Describe another need','Autre demande')+' ↗</button> · WhatsApp 0682 185 005</div>')
  if($('#print')){
  $('#print').onclick=()=>print()
