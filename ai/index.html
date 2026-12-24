@@ -1,0 +1,9 @@
+<!doctype html><html lang="sw"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>MAVRIC | AI Studio</title>
+<link rel="stylesheet" href="../base.css"><link rel="stylesheet" href="../visual.css"><link rel="stylesheet" href="../look.css">
+<style>main{width:min(92%,760px);margin:5vh auto}label,input,textarea{display:block;width:100%;margin:15px 0}input{padding:12px;border-radius:10px;border:1px solid #ccc}</style>
+<main><a class="brand" href="../">MAVRIC BRAND</a><section style="margin-top:36px"><h1>AI Studio</h1><p>Huduma ya kutengeneza picha bado haijaunganishwa.</p></section></main>
+<script type="module">
+import {mount} from './client.mjs'
+const endpoint='' // Set only the public HTTPS proxy URL when the pilot is approved.
+if(endpoint)mount(document.querySelector('section'),endpoint,Number(localStorage.getItem('mavric1-lang'))||0)
+</script></html>
