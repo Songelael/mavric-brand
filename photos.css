@@ -1,0 +1,5 @@
+body:not(.app) .splash{background:linear-gradient(108deg,#a30610,#e20817 48%,#65000a)}
+body:not(.app) .redArt{background-image:url("./photos/studio.jpg");background-position:50% 48%;mask-image:linear-gradient(90deg,transparent 0%,rgba(0,0,0,.12) 15%,black 45%)}
+.gridPic.servicePhoto{object-fit:cover;display:block;width:100%;height:auto;aspect-ratio:1.4;flex:none;background:#f2efed}
+.photoNote{font-size:13px;color:#625e60;margin:12px 0 0}
+@media(max-width:700px){body:not(.app) .redArt{left:36%;background-position:56% center}.gridPic.servicePhoto{aspect-ratio:1.12}}
